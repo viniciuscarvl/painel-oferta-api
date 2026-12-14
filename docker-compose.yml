@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: painel_oferta
+      POSTGRES_USER: painel
+      POSTGRES_PASSWORD: painel
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U painel -d painel_oferta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: America/Recife
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/painel_oferta
+      SPRING_DATASOURCE_USERNAME: painel
+      SPRING_DATASOURCE_PASSWORD: painel
+      APP_JWT_SEGREDO: ${APP_JWT_SEGREDO:-troque-este-segredo-em-producao-com-32+caracteres}
+      APP_CORS_ORIGENS: ${APP_CORS_ORIGENS:-http://localhost:4200,http://localhost:8081}
+    ports:
+      - "8080:8080"
+
+volumes:
+  dados-postgres:
